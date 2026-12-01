@@ -1,1 +1,242 @@
 
+name: Render Wirang Video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Create Remotion project
+        run: |
+          npm init -y
+          npm install remotion @remotion/cli react react-dom
+          mkdir -p src out
+
+          cat > src/Wirang.tsx <<'EOF'
+          import React from "react";
+          import {
+            AbsoluteFill,
+            useCurrentFrame,
+            interpolate,
+          } from "remotion";
+
+          const code = [
+            "async function wirang() {",
+            "  const tresna = await ati.ngenteni();",
+            '  await aku.nampa("wirang");',
+            "",
+            "  ati.berbisik({",
+            '    rasa: "tulus",',
+            '    ending: "ilang"',
+            "  });",
+            "",
+            "  if (!tresna.bisaTuwuh) {",
+            "    await tresna.disiram({",
+            '      wektu: "rina lan wengi"',
+            "    });",
+            "",
+            '    throw new Error("Ora kabeh tresna bisa tuwuh");',
+            "  }",
+            "}",
+          ];
+
+          const lyrics = [
+            "Yen akhire wirang ben wirang pisan",
+            "Yen akhire lara ben lara tenan",
+            "Apa wong tulus wis garise ngene",
+            "Slalu ngancani ilang ending e",
+            "Tresnaku kaya bonsai Anting Putri",
+            "Mbok sirami rina lan wengi",
+            "Masiya elok endah disawangi",
+            "Tapi dipeksa ra isa gedhi",
+          ];
+
+          export const Wirang: React.FC = () => {
+            const f = useCurrentFrame();
+            const typed = Math.max(0, Math.floor((f - 60) / 2));
+            const terminal = f >= 1200;
+
+            let remaining = typed;
+            const visible = code.map((line) => {
+              const part = line.slice(0, remaining);
+              remaining -= line.length + 1;
+              return part;
+            });
+
+            const zoom = interpolate(
+              f, [0, 700, 1200, 1440],
+              [1.08, 1.16, 1.1, 0.86],
+              { extrapolateRight: "clamp" }
+            );
+
+            const lyric = lyrics[
+              Math.min(7, Math.floor(f / 180))
+            ];
+
+            return (
+              <AbsoluteFill style={{
+                background: "#0B0E14",
+                color: "#D8DEE9",
+                fontFamily: "monospace",
+                justifyContent: "center",
+                overflow: "hidden",
+              }}>
+                <AbsoluteFill style={{
+                  transform: `scale(${zoom})`,
+                  padding: 35,
+                  justifyContent: "center",
+                }}>
+                  <div style={{
+                    background: "#11151D",
+                    border: "1px solid #303846",
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    boxShadow: "0 30px 90px #000",
+                  }}>
+                    <div style={{
+                      background: "#171D27",
+                      padding: 22,
+                      color: "#AAB5C5",
+                      borderBottom: "1px solid #303846",
+                    }}>
+                      ● ● ●　　wirang.ts
+                    </div>
+
+                    <div style={{ padding: "28px 12px" }}>
+                      {visible.map((line, i) => (
+                        <div key={i} style={{
+                          display: "flex",
+                          minHeight: 39,
+                          alignItems: "center",
+                          background: i === visible.findIndex(
+                            (v, j) => v.length < code[j].length
+                          ) && f > 60 ? "#202936" : "transparent",
+                          fontSize: 16,
+                          whiteSpace: "pre",
+                        }}>
+                          <span style={{
+                            color: "#596575",
+                            width: 40,
+                            textAlign: "right",
+                            marginRight: 18,
+                          }}>{i + 1}</span>
+                          <span style={{ color: "#C792EA" }}>
+                            {line}
+                          </span>
+                          {i === visible.findIndex(
+                            (v, j) => v.length < code[j].length
+                          ) && f > 60 && (
+                            <span style={{ color: "#FFAE42" }}>▌</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {f > 420 && f < 760 && (
+                      <div style={{
+                        margin: "0 55px 25px",
+                        padding: 18,
+                        background: "#252D3A",
+                        border: "1px solid #596575",
+                        borderRadius: 7,
+                        color: "#FFAE42",
+                      }}>
+                        ◈ berbisik
+                        <div style={{ color: "#D8DEE9", marginTop: 8 }}>
+                          rasa: string
+                        </div>
+                        <div style={{ color: "#D8DEE9" }}>
+                          ending: string
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{
+                      padding: 22,
+                      background: "#0D1118",
+                      borderTop: "1px solid #303846",
+                      minHeight: 120,
+                    }}>
+                      <div style={{ color: "#8793A5", marginBottom: 15 }}>
+                        TERMINAL — bash
+                      </div>
+                      <span style={{ color: "#FFAE42" }}>❯ </span>
+                      <span>bun run wirang.ts</span>
+                      {terminal && (
+                        <div style={{
+                          color: "#FF775E",
+                          marginTop: 18,
+                          fontSize: 16,
+                        }}>
+                          × Error: Tresna ora bisa tuwuh.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </AbsoluteFill>
+
+                {!terminal && (
+                  <div style={{
+                    position: "absolute",
+                    bottom: 145,
+                    width: "100%",
+                    textAlign: "center",
+                    fontSize: 22,
+                    fontWeight: "bold",
+                    color: "#F1F3F7",
+                    textShadow: "0 3px 12px black",
+                  }}>
+                    {lyric}
+                  </div>
+                )}
+
+                <AbsoluteFill style={{
+                  background: "#000",
+                  opacity: interpolate(
+                    f, [1380, 1440], [0, 1],
+                    { extrapolateRight: "clamp" }
+                  ),
+                }}/>
+              </AbsoluteFill>
+            );
+          };
+          EOF
+
+          cat > src/index.tsx <<'EOF'
+          import React from "react";
+          import { registerRoot, Composition } from "remotion";
+          import { Wirang } from "./Wirang";
+
+          const Root = () => (
+            <Composition
+              id="Wirang"
+              component={Wirang}
+              durationInFrames={1440}
+              fps={60}
+              width={1080}
+              height={1920}
+            />
+          );
+
+          registerRoot(Root);
+          EOF
+
+      - name: Install browser
+        run: npx remotion browser ensure
+
+      - name: Render MP4
+        run: npx remotion render src/index.tsx Wirang out/wirang.mp4 --codec=h264
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: wirang-video
+          path: out/wirang.mp4
