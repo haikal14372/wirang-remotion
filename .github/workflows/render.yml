@@ -1,222 +1,68 @@
-name: Render Wirang Video
+name: Render Wirang Video V3
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Setup Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Create cinematic Remotion project
+      - name: Create Remotion project
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           npm init -y
           npm install remotion @remotion/cli react react-dom
           mkdir -p src out
-
-          cat > src/Wirang.tsx <<'EOF'
-          import React from "react";
-          import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
-
-          const code = [
-            "async function wirang() {",
-            "  const tresna = await ati.ngenteni();",
-            '  await aku.nampa("wirang");',
-            "",
-            "  ati.berbisik({",
-            '    rasa: "tulus",',
-            '    ending: "ilang",',
-            "  });",
-            "",
-            "  if (!tresna.bisaTuwuh) {",
-            "    await tresna.disiram({",
-            '      wektu: "rina lan wengi",',
-            "    });",
-            "",
-            '    throw new Error("Ora kabeh tresna bisa tuwuh");',
-            "  }",
-            "}",
-          ];
-
-          const lyrics = [
-            "Yen akhire wirang ben wirang pisan",
-            "Yen akhire lara ben lara 
-tenan",
-            "Apa wong tulus wis garise ngene",
-            "Slalu ngancani ilang ending e",
-            "Tresnaku kaya bonsai Anting Putri",
-            "Mbok sirami rina lan wengi",
-            "Masiya elok endah disawangi",
-            "Tapi dipeksa ra isa gedhi",
-          ];
-
-          const starts: number[] = [];
-          let totalChars = 0;
-          for (const line of code) {
-            starts.push(totalChars);
-            totalChars += line.length + 1;
-          }
-
-          const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-
-          function colored(text: string) {
-            const parts = text.split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b(?:async|function|const|await|if|throw|new)\b|\b(?:true|false|null)\b|\b(?:Error)\b)/g).filter(Boolean);
-            return parts.map((part, i) => {
-              let color = "#D8DEE9";
-              if (/^["']/.test(part)) color = "#A8C97A";
-              else if (/^(async|function|
-const|await|if|throw|new)$/.test(part)) color = "#C792EA";
-              else if (part === "Error") color = "#FFCB6B";
-              return <span key={i} style={{ color }}>{part}</span>;
-            });
-          }
-
-          export const Wirang: React.FC = () => {
-            const f = useCurrentFrame();
-            const typed = Math.floor(interpolate(f, [40, 1080], [0, totalChars], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
-            const activeLine = Math.min(code.length - 1, 
-Math.max(0, starts.findIndex((s, i) => typed < s + code[i].length + 1) < 0 ? code.length - 1 : starts.findIndex((s, i) => typed < s + code[i].length + 1)));
-            const visible = code.map((line, i) => line.slice(0, clamp(typed - starts[i], 0, line.length)));
-            const lyricIndex = Math.min(7, Math.floor(f / 180));
-            const lyricFade = interpolate(f % 180, [0, 12, 160, 179], [0, 1, 1, 0], { extrapolateRight: "clamp" });
-
-            const zoom = interpolate(f, [0, 360, 850, 1160, 1440], [1.06, 1.10, 1.075, 1.04, 0.93], 
-{ extrapolateRight: "clamp" });
-            const yaw = interpolate(f, [0, 360, 820, 1160, 1440], [-6.5, -4.2, -6, -2.5, 0], { extrapolateRight: "clamp" });
-            const pitch = interpolate(f, [0, 500, 1000, 1440], [2.2, 0.8, 1.6, 0], { extrapolateRight: "clamp" });
-            const driftX = interpolate(f, [0, 720, 1440], [-12, 10, 0], { extrapolateRight: "clamp" });
-            const terminalIn = interpolate(f, [1120, 1170], [330, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const terminalOpacity = interpolate(f, [1120, 1160], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const command = "bun run wirang.ts";
-            const commandCount = Math.floor(interpolate(f, [1180, 1280], [0, command.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
-            const showError = f > 1320;
-            const fade = interpolate(f, [1390, 1440], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const blink = Math.floor(f / 18) % 2 === 0;
-
-            return (
-              <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 
-43%, #202631 0%, #0A0D12 56%, #030406 100%)", overflow: "hidden", color: "#D8DEE9", fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace" }}>
-                <AbsoluteFill style={{ background: "radial-gradient(ellipse at 8% 48%, rgba(255,174,66,.10), transparent 32%), radial-gradient(ellipse at 96% 70%, rgba(67,119,172,.10), transparent 35%)", filter: "blur(18px)" }} />
-
-                <div style={{ position: "absolute", inset: "105px -20px 125px", perspective: "1550px" }}>
-                  <div style={{ width: 
-"100%", height: "100%", transform: `translateX(${driftX}px) rotateY(${yaw}deg) rotateX(${pitch}deg) scale(${zoom})`, transformOrigin: "50% 48%", borderRadius: 25, padding: 13, background: "linear-gradient(135deg,#353C47,#10141A 28%,#050608 75%,#2A3038)", boxShadow: "0 35px 100px rgba(0,0,0,.88), 0 0 55px rgba(255,174,66,.10)", border: "2px solid rgba(255,255,255,.12)", boxSizing: "border-box" }}>
-                    <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", borderRadius: 13, background: "#10151D", border: "1px solid #47515D", boxShadow: "inset 0 0 
-40px #000" }}>
-                      <div style={{ height: 58, display: "flex", alignItems: "center", padding: "0 22px", gap: 11, background: "#171D26", borderBottom: "1px solid #303844", fontFamily: "Arial, sans-serif", fontSize: 17, color: "#AAB4C2" }}>
-                        <span style={{ color: "#FF6259", fontSize: 22 }}>●</span><span style={{ color: "#FFC04D", fontSize: 22 }}>●</span><span style={{ color: "#35C96B", fontSize: 22 }}>●</span>
-                        <span style={{ marginLeft: 20, color: "#D5DCE5" }}>Visual Studio Code</span>
-                        <span 
-style={{ marginLeft: "auto", color: "#758294" }}>wirang-remotion</span>
-                      </div>
-
-                      <div style={{ height: 52, display: "flex", alignItems: "center", background: "#131922", borderBottom: "1px solid #303844", fontFamily: "Arial, sans-serif", fontSize: 18 }}>
-                        <div style={{ padding: "0 22px", height: "100%", display: "flex", alignItems: "center", color: "#E4E9EF", background: "#10151D", borderTop: "2px solid #FFAE42" }}>◈　wirang.ts　×</div>
-                        <div style={{ color: "#718096", paddingLeft: 20 }}
->index.ts</div>
-                        <div style={{ marginLeft: "auto", paddingRight: 24, color: "#778496" }}>⌘　⋯</div>
-                      </div>
-
-                      <div style={{ display: "flex", height: "calc(100% - 110px)", position: "relative" }}>
-                        <div style={{ width: 64, flexShrink: 0, background: "#151B24", borderRight: "1px solid #303844", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 28, gap: 34, color: "#8290A2", fontFamily: "Arial, sans-serif", fontSize: 27 }}>
-                          <span style={{ color: 
-"#E5EBF3" }}>▤</span><span>⌕</span><span>⑂</span><span>◉</span><span>▧</span>
-                        </div>
-
-                        <div style={{ width: 205, flexShrink: 0, background: "#141A23", borderRight: "1px solid #303844", padding: "26px 16px", fontFamily: "Arial, sans-serif", fontSize: 16, color: "#A4AFBE" }}>
-                          <div style={{ fontSize: 15, letterSpacing: 1.5, color: "#7D8999", marginBottom: 25 }}>EXPLORER</div>
-                          <div style={{ color: "#DCE3EC", marginBottom: 16 }}>⌄　WIRANG-REMOTION</div>
-                          <div style={{ padding: "13px 8px", background: "rgba(255,174,66,.10)", borderLeft: "2px solid #FFAE42", color: "#E6D5BC", whiteSpace: "nowrap" }}>◈　wirang.ts</div>
-                          <div style={{ padding: "12px 8px", color: "#8390A0" }}>◇　index.ts</div>
-                          <div style={{ marginTop: 46, color: "#6F7C8D", lineHeight: 2 }}>OUTLINE<br/>TIMELINE</div>
-                        </div>
-
-                        <div style={{ flex: 1, minWidth: 0, position: "relative", background: "#10151D", overflow: "hidden" }}>
-                          <div style={{ height: 46, display: "flex", alignItems: "center", paddingLeft: 25, borderBottom: "1px solid #26313E", color: "#77879A", fontFamily: "Arial, sans-serif", fontSize: 15 }}>src　›　wirang.ts　›　wirang()</div>
-                          <div style={{ position: "absolute", right: 16, top: 65, width: 52, height: 410, opacity: .18, background: "repeating-linear-gradient(to bottom,#B6C1D1 0 2px,transparent 2px 9px)" }} />
-                          <div style={{ paddingTop: 25, paddingBottom: 25, position: "relative" }}>
-                            {code.map((line, i) 
-=> {
-                              const isActive = i === activeLine && f > 40 && f < 1110;
-                              const text = visible[i];
-                              return (
-                                <div key={i} style={{ height: 52, display: "flex", alignItems: "center", background: isActive ? "linear-gradient(90deg,rgba(255,174,66,.12),rgba(255,174,66,.025))" : "transparent", borderLeft: isActive ? "3px solid #FFAE42" : "3px solid transparent", whiteSpace: "pre", fontSize: 21, lineHeight: 1.4, position: "relative" }}>
-                                  <span style={{ width: 58, flexShrink: 0, textAlign: "right", paddingRight: 19, color: isActive ? "#B4BECA" : "#5F6B7B", fontSize: 17 }}>{i + 1}</span>
-                                  <span>{colored(text)}</span>
-                                  {isActive && blink && <span style={{ display: "inline-block", width: 2, height: 27, marginLeft: 2, background: "#FFAE42", boxShadow: "0 0 10px #FFAE42" }} />}
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {f > 500 && f < 770 && (
-                            <div style={{ position: "absolute", left: 265, top: 345, width: 330, padding: "18px 20px", borderRadius: 7, background: "#202A38", border: "1px solid #596A80", boxShadow: "0 15px 40px #000B", fontFamily: "Arial, sans-serif", fontSize: 17 }}>
-                              <div style={{ color: "#FFAE42", marginBottom: 12 }}>◈　berbisik　<span style={{ color: "#8795A8" }}>method</span></div>
-                              <div style={{ color: "#D4DCE6", lineHeight: 1.8 }}>rasa: <span style={{ color: "#A8C97A" }}>string</span><br/>ending: <span style={{ color: "#A8C97A" }}
->string</span></div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div style={{ position: "absolute", left: 64, right: 0, bottom: 0, height: 28, display: "flex", alignItems: "center", padding: "0 16px", background: "#202B38", color: "#B8C7D8", fontFamily: "Arial, sans-serif", fontSize: 13, gap: 20 }}>
-                        <span>⎇ main</span><span>TypeScript</span><span style={{ marginLeft: "auto" }}>UTF-8　LF　60 FPS</span>
-                      </div>
-
-                      <div style={{ position: "absolute", left: 64, right: 0, bottom: 28, height: 275, padding: "22px 30px", boxSizing: "border-box", background: "linear-gradient(180deg,#111821,#0B1017)", borderTop: "1px solid #647184", transform: `translateY(${terminalIn}px)`, opacity: terminalOpacity, boxShadow: "0 -18px 40px rgba(0,0,0,.4)" }}>
-                        <div style={{ display: "flex", gap: 30, fontFamily: "Arial, sans-serif", color: "#DCE4ED", fontSize: 16, borderBottom: "1px solid #303A48", paddingBottom: 15, marginBottom: 24 }}><span 
-style={{ color: "#FFAE42", borderBottom: "2px solid #FFAE42", paddingBottom: 14 }}>TERMINAL</span><span>OUTPUT</span><span>DEBUG CONSOLE</span></div>
-                        <div style={{ fontSize: 22, color: "#D9E0E9" }}><span style={{ color: "#FFAE42" }}>❯ </span>{command.slice(0, commandCount)}{commandCount < command.length && blink ? "▌" : ""}</div>
-                        {showError && <div style={{ marginTop: 25, fontSize: 22, color: "#FF8066", textShadow: "0 0 15px rgba(255,90,60,.25)" }}>× Error: Tresna ora bisa tuwuh.</div>}
-                      </div>
-
-                      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(112deg,transparent 15%,rgba(255,255,255,.055) 36%,transparent 48%),linear-gradient(170deg,rgba(255,255,255,.025),transparent 32%,rgba(255,174,66,.025))", mixBlendMode: "screen" }} />
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ position: "absolute", top: 43, left: 25, right: 25, textAlign: "center", fontFamily: 
-"Arial, sans-serif", fontSize: 25, fontWeight: 600, color: "#F3F5F8", letterSpacing: .2, textShadow: "0 3px 18px #000", opacity: lyricFade }}>{lyrics[lyricIndex]}</div>
-                <div style={{ position: "absolute", inset: 0, background: "#000", opacity: fade, pointerEvents: "none" }} />
-              </AbsoluteFill>
-            );
-          };
-          EOF
-
-          cat > src/index.tsx <<'EOF'
-          import React from "react";
-          import { registerRoot, Composition } from "remotion";
-          import { Wirang } from "./Wirang";
-
-          const Root: React.FC = () => (
-            <Composition
-              id="Wirang"
-              component={Wirang}
-              durationInFrames={1440}
-              fps={60}
-              width={1080}
-              height={1920}
-            />
-          );
-
-          registerRoot(Root);
-          EOF
+          echo 'aW1wb3J0IFJlYWN0IGZyb20gInJlYWN0IjsKaW1wb3J0IHsgQWJzb2x1dGVGaWxsLCB1c2VDdXJyZW50RnJhbWUsIGludGVycG9sYXRlLCBFYXNpbmcgfSBmcm9tICJyZW1vdGlvbiI7Cgpjb25zdCBjb2RlID0gWwogICJhc3luYyBmdW5jdGlvbiB3aXJhbmcoKSB7IiwKICAiICBjb25zdCB0cmVzbmEgPSBhd2FpdCBhdGkubmdlbnRlbmkoKTsiLAogICcgIGF3YWl0IGFrdS5uYW1wYSgid2lyYW5nIik7JywKICAiIiwKICAiICBhdGkuYmV
+yYmlzaWsoeyIsCiAgJyAgICByYXNhOiAidHVsdXMiLCcsCiAgJyAgICBlbmRpbmc6ICJpbGFuZyInLAogICIgIH0pOyIsCiAgIiIsCiAgIiAgaWYgKCF0cmVzbmEuYmlzYVR1d3VoKSB7IiwKICAiICAgIGF3YWl0IHRyZXNuYS5kaXNpcmFtKHsiLAogICcgICAgICB3ZWt0dTogInJpbmEgbGFuIHdlbmdpIicsCiAgIiAgICB9KTsiLAogICIiLAogICcgICAgdGhyb3cgbmV3IEVycm9yKCJPcmEga2FiZWggdHJlc25hIGJpc2EgdHV3dWgiKTsnLAogICIgIH0iLAogICJ9IiwKXTsKY29uc3QgbHlyaWNzID0gWwogICJZZW4gYWtoaXJlIHdpcmFuZyBiZW4gd2lyYW5nIHBpc2FuIiwKICAiWWVuIGFraGlyZSBsYXJhIGJlbiBsYXJhIHRlbmFuIiwKICAiQXBhIHdvbmcgdHVsdXMgd2lzIGdhcmlzZSBuZ2VuZSIsCiAgIlNsYWx1IG5nYW5jY
+W5pIGlsYW5nIGVuZGluZyBlIiwKICAiVHJlc25ha3Uga2F5YSBib25zYWkgQW50aW5nIFB1dHJpIiwKICAiTWJvayBzaXJhbWkgcmluYSBsYW4gd2VuZ2kiLAogICJNYXNpeWEgZWxvayBlbmRhaCBkaXNhd2FuZ2kiLAogICJUYXBpIGRpcGVrc2EgcmEgaXNhIGdlZGhpIiwKXTsKY29uc3QgdG90YWwgPSBjb2RlLnJlZHVjZSgobiwgcykgPT4gbiArIHMubGVuZ3RoICsgMSwgMCk7CmNvbnN0IHN0YXJ0czogbnVtYmVyW10gPSBbXTsKbGV0IGN1cnNvciA9IDA7CmZvciAoY29uc3QgcyBvZiBjb2RlKSB7IHN0YXJ0cy5wdXNoKGN1cnNvcik7IGN1cnNvciArPSBzLmxlbmd0aCArIDE7IH0KY29uc3QgY2xhbXAgPSAodjogbnVtYmVyLCBhOiBudW1iZXIsIGI6IG51bWJlcikgPT4gTWF0aC5tYXgoYSwgTWF0aC5ta
+W4oYiwgdikpOwoKZnVuY3Rpb24gc3ludGF4KHM6IHN0cmluZykgewogIGNvbnN0IHRva2VucyA9IHMuc3BsaXQoLygiW14iXSoifCdbXiddKid8XGIoPzphc3luY3xmdW5jdGlvbnxjb25zdHxhd2FpdHxpZnx0aHJvd3xuZXcpXGJ8XGIoPzp0cnVlfGZhbHNlfG51bGwpXGJ8XGIoPzpFcnJvcilcYnxcYig/OndpcmFuZ3x0cmVzbmF8YXRpfGFrdXxiZXJiaXNpa3xuZ2VudGVuaXxuYW1wYXxkaXNpcmFtfGJpc2FUdXd1aClcYikvZykuZmlsdGVyKEJvb2xlYW4pOwogIHJldHVybiB0b2tlbnMubWFwKCh0LCBpKSA9PiB7CiAgICBsZXQgYyA9ICIjRDdERUU4IjsKICAgIGlmICgvXlsiJ10vLnRlc3QodCkpIGMgPSAiI0E4Qzk3QSI7CiAgICBlbHNlIGlmICgvXihhc3luY3xmdW5jdGlvbnxjb25zdHxhd2FpdHxpZnx0aHJvd3xuZX
+cpJC8udGVzdCh0KSkgYyA9ICIjQzc5MkVBIjsKICAgIGVsc2UgaWYgKHQgPT09ICJFcnJvciIpIGMgPSAiI0ZGQ0I2QiI7CiAgICBlbHNlIGlmICgvXih3aXJhbmd8dHJlc25hfGF0aXxha3V8YmVyYmlzaWt8bmdlbnRlbml8bmFtcGF8ZGlzaXJhbXxiaXNhVHV3dWgpJC8udGVzdCh0KSkgYyA9ICIjODJBQUZGIjsKICAgIHJldHVybiA8c3BhbiBrZXk9e2l9IHN0eWxlPXt7IGNvbG9yOiBjIH19Pnt0fTwvc3Bhbj47CiAgfSk7Cn0KCmV4cG9ydCBjb25zdCBXaXJhbmc6IFJlYWN0LkZDID0gKCkgPT4gewogIGNvbnN0IGYgPSB1c2VDdXJyZW50RnJhbWUoKTsKICBjb25zdCB0eXBpbmcgPSBNYXRoLmZsb29yKGludGVycG9sYXRlKGYsIFs0NSwgMTA4MF0sIFswLCB0b3RhbF0sIHsgZXh0cmFwb2xhdGVMZWZ0OiAiY2xhbXAiL
+CBleHRyYXBvbGF0ZVJpZ2h0OiAiY2xhbXAiLCBlYXNpbmc6IEVhc2luZy5pbk91dChFYXNpbmcucXVhZCkgfSkpOwogIGNvbnN0IHZpc2libGUgPSBjb2RlLm1hcCgocywgaSkgPT4gcy5zbGljZSgwLCBjbGFtcCh0eXBpbmcgLSBzdGFydHNbaV0sIDAsIHMubGVuZ3RoKSkpOwogIGNvbnN0IGFjdGl2ZSA9IE1hdGgubWF4KDAsIHN0YXJ0cy5maW5kSW5kZXgoKHMsIGkpID0+IHR5cGluZyA8IHMgKyBjb2RlW2ldLmxlbmd0aCArIDEpKTsKICBjb25zdCBsaW5lQWN0aXZlID0gZiA+IDQ1ICYmIGYgPCAxMTEwID8gYWN0aXZlIDogLTE7CiAgY29uc3QgbHlyaWNJbmRleCA9IE1hdGgubWluKDcsIE1hdGguZmxvb3IoZiAvIDE4MCkpOwogIGNvbnN0IGx5cmljQWxwaGEgPSBpbnRlcnBvbGF0ZShmICUgMTgw
+LCBbMCwgMTAsIDE1OCwgMTc5XSwgWzAsIDEsIDEsIDBdLCB7IGV4dHJhcG9sYXRlUmlnaHQ6ICJjbGFtcCIgfSk7CiAgY29uc3Qgem9vbSA9IGludGVycG9sYXRlKGYsIFswLCAzNTAsIDc2MCwgMTEyMCwgMTQ0MF0sIFsxLjAyLCAxLjExLCAxLjA3NSwgMS4xMiwgMC45Ml0sIHsgZXh0cmFwb2xhdGVSaWdodDogImNsYW1wIiB9KTsKICBjb25zdCB5YXcgPSBpbnRlcnBvbGF0ZShmLCBbMCwgNDAwLCA4NTAsIDEyMDAsIDE0NDBdLCBbLTcsIC0zLjgsIC01LjIsIC0yLjIsIDBdLCB7IGV4dHJhcG9sYXRlUmlnaHQ6ICJjbGFtcCIgfSk7CiAgY29uc3QgcGl0Y2ggPSBpbnRlcnBvbGF0ZShmLCBbMCwgNTAwLCAxMDAwLCAxNDQwXSwgWzEuNSwgLTAuNiwgMS4xLCAwXSwgeyBleHRyYXBvbGF0ZVJpZ2h0
+OiAiY2xhbXAiIH0pOwogIGNvbnN0IGRyaWZ0ID0gaW50ZXJwb2xhdGUoZiwgWzAsIDcyMCwgMTQ0MF0sIFstMTUsIDEyLCAwXSwgeyBleHRyYXBvbGF0ZVJpZ2h0OiAiY2xhbXAiIH0pOwogIGNvbnN0IHRlcm1pbmFsWSA9IGludGVycG9sYXRlKGYsIFsxMTEwLCAxMTkwXSwgWzM4MCwgMF0sIHsgZXh0cmFwb2xhdGVMZWZ0OiAiY2xhbXAiLCBleHRyYXBvbGF0ZVJpZ2h0OiAiY2xhbXAiLCBlYXNpbmc6IEVhc2luZy5vdXQoRWFzaW5nLmN1YmljKSB9KTsKICBjb25zdCB0ZXJtaW5hbEFscGhhID0gaW50ZXJwb2xhdGUoZiwgWzExMTAsIDExNjBdLCBbMCwgMV0sIHsgZXh0cmFwb2xhdGVMZWZ0OiAiY2xhbXAiLCBleHRyYXBvbGF0ZVJpZ2h0OiAiY2xhbXAiIH0pOwogIGNvbnN0IGNvbW1
+hbmQgPSAiYnVuIHJ1biB3aXJhbmcudHMiOwogIGNvbnN0IGNvbW1hbmRMZW4gPSBNYXRoLmZsb29yKGludGVycG9sYXRlKGYsIFsxMTkwLCAxMjg1XSwgWzAsIGNvbW1hbmQubGVuZ3RoXSwgeyBleHRyYXBvbGF0ZUxlZnQ6ICJjbGFtcCIsIGV4dHJhcG9sYXRlUmlnaHQ6ICJjbGFtcCIgfSkpOwogIGNvbnN0IHNob3dFcnJvciA9IGYgPj0gMTMyMDsKICBjb25zdCBibGluayA9IE1hdGguZmxvb3IoZiAvIDE4KSAlIDIgPT09IDA7CiAgY29uc3QgZmFkZSA9IGludGVycG9sYXRlKGYsIFsxMzkwLCAxNDQwXSwgWzAsIDFdLCB7IGV4dHJhcG9sYXRlUmlnaHQ6ICJjbGFtcCIgfSk7CgogIHJldHVybiA8QWJzb2x1dGVGaWxsIHN0eWxlPXt7IGJhY2tncm91bmQ6ICIjMDMwNTA4Iiwgb3ZlcmZsb3c6ICJoaWRkZ
+W4iLCBmb250RmFtaWx5OiAiQXJpYWwsIHNhbnMtc2VyaWYiIH19PgogICAgey8qIGRpbSByb29tIGFuZCBwcmFjdGljYWwgYW1iZXIgbGlnaHQgKi99CiAgICA8QWJzb2x1dGVGaWxsIHN0eWxlPXt7IGJhY2tncm91bmQ6ICJyYWRpYWwtZ3JhZGllbnQoZWxsaXBzZSBhdCA3MiUgMzglLCByZ2JhKDI1NSwxNjksNzcsLjIyKSwgdHJhbnNwYXJlbnQgMTklKSwgcmFkaWFsLWdyYWRpZW50KGVsbGlwc2UgYXQgMTIlIDcwJSwgcmdiYSg0OSw5MSwxNDAsLjE1KSwgdHJhbnNwYXJlbnQgMzAlKSwgbGluZWFyLWdyYWRpZW50KDExNWRlZywjMDUwNzBBLCMxMTE1MUIgNDglLCMwMzA0MDUpIiB9fSAvPgogICAgPGRpdiBzdHlsZT17eyBwb3NpdGlvbjogImFic29sdXRlIiwgdG9wOiAxMDAsIHJpZ
+2h0OiA1LCB3aWR0aDogMjQwLCBoZWlnaHQ6IDMzMCwgYm9yZGVyUmFkaXVzOiAiNTAlIiwgYmFja2dyb3VuZDogInJnYmEoMjU1LDE3MCw4MCwuMTApIiwgZmlsdGVyOiAiYmx1cig3NXB4KSIgfX0gLz4KICAgIHsvKiBoYW5kaGVsZCBjYW1lcmEgdmlldyBvZiBhIHJlYWwgbW9uaXRvciAqL30KICAgIDxkaXYgc3R5bGU9e3sgcG9zaXRpb246ICJhYnNvbHV0ZSIsIGluc2V0OiAiOTVweCAtNjhweCAxMThweCIsIHBlcnNwZWN0aXZlOiAxMjUwIH19PgogICAgICA8ZGl2IHN0eWxlPXt7IHBvc2l0aW9uOiAiYWJzb2x1dGUiLCBpbnNldDogMCwgdHJhbnNmb3JtOiBgdHJhbnNsYXRlWCgke2RyaWZ0fXB4KSByb3RhdGVZKCR7eWF3fWRlZykgcm90YXRlWCgke3BpdGNofWRlZykgc2NhbGUoJHt6b29t
+fSlgLCB0cmFuc2Zvcm1PcmlnaW46ICI1MCUgNDglIiwgYm9yZGVyUmFkaXVzOiAyNSwgcGFkZGluZzogMTcsIGJveFNpemluZzogImJvcmRlci1ib3giLCBiYWNrZ3JvdW5kOiAibGluZWFyLWdyYWRpZW50KDEzMGRlZywjNDE0NzUxIDAlLCMxNzFCMjEgMTIlLCMwNzA5MEMgNzAlLCMzMDM2NDAgMTAwJSkiLCBib3JkZXI6ICIycHggc29saWQgcmdiYSgyMTAsMjIwLDIzMCwuMjQpIiwgYm94U2hhZG93OiAiMCA0NXB4IDk1cHggcmdiYSgwLDAsMCwuOTIpLCAwIDAgNTBweCByZ2JhKDI1NSwxNjksNzcsLjEyKSIgfX0+CiAgICAgICAgPGRpdiBzdHlsZT17eyBwb3NpdGlvbjogInJlbGF0aXZlIiwgaGVpZ2h0OiAiMTAwJSIsIG92ZXJmbG93OiAiaGlkZGVuIiwgYm9yZGVyUmFkaXVzOiAxMSwgYmFja2
+dyb3VuZDogIiMwRDEyMTkiLCBib3JkZXI6ICIxcHggc29saWQgIzQyNEI1NyIsIGJveFNoYWRvdzogImluc2V0IDAgMCAzNXB4ICMwMDAiIH19PgogICAgICAgICAgPGRpdiBzdHlsZT17eyBoZWlnaHQ6IDQ0LCBkaXNwbGF5OiAiZmxleCIsIGFsaWduSXRlbXM6ICJjZW50ZXIiLCBnYXA6IDgsIHBhZGRpbmc6ICIwIDE3cHgiLCBiYWNrZ3JvdW5kOiAiIzE3MUQyNiIsIGJvcmRlckJvdHRvbTogIjFweCBzb2xpZCAjMzAzOTQ2IiwgY29sb3I6ICIjQUVCOUM3IiwgZm9udFNpemU6IDEzIH19PgogICAgICAgICAgICA8c3BhbiBzdHlsZT17eyBjb2xvcjogIiNGRjYyNTkiLCBmb250U2l6ZTogMTggfX0+4pePPC9zcGFuPjxzcGFuIHN0eWxlPXt7IGNvbG9yOiAiI0ZGQzA0RCIsIGZvbnRTaXplOiAxOCB9fT7il488L3NwYW4+
+PHNwYW4gc3R5bGU9e3sgY29sb3I6ICIjMzVDOTZCIiwgZm9udFNpemU6IDE4IH19PuKXjzwvc3Bhbj4KICAgICAgICAgICAgPHNwYW4gc3R5bGU9e3sgbWFyZ2luTGVmdDogMTUsIGNvbG9yOiAiI0Q4RTBFQSIgfX0+VmlzdWFsIFN0dWRpbyBDb2RlPC9zcGFuPjxzcGFuIHN0eWxlPXt7IG1hcmdpbkxlZnQ6ICJhdXRvIiwgY29sb3I6ICIjN0Q4OTk4IiB9fT53aXJhbmctcmVtb3Rpb248L3NwYW4+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxkaXYgc3R5bGU9e3sgaGVpZ2h0OiAzOSwgZGlzcGxheTogImZsZXgiLCBhbGlnbkl0ZW1zOiAiY2VudGVyIiwgYmFja2dyb3VuZDogIiMxMjE5MjMiLCBib3JkZXJCb3R0b206ICIxcHggc29saWQgIzJCMzU0MiIsIGZvbnRTaXplOiAxNCB9fT4KICAgICAgICAgICAgPGRpdiB
+zdHlsZT17eyBoZWlnaHQ6ICIxMDAlIiwgZGlzcGxheTogImZsZXgiLCBhbGlnbkl0ZW1zOiAiY2VudGVyIiwgcGFkZGluZzogIjAgMThweCIsIGNvbG9yOiAiI0UxRTdFRiIsIGJhY2tncm91bmQ6ICIjMEQxMjE5IiwgYm9yZGVyVG9wOiAiMnB4IHNvbGlkICNFN0EzNEIiIH19PuKXiOOAgHdpcmFuZy50c+OAgMOXPC9kaXY+CiAgICAgICAgICAgIDxzcGFuIHN0eWxlPXt7IHBhZGRpbmdMZWZ0OiAxOCwgY29sb3I6ICIjNzE4MDk0IiB9fT5pbmRleC50czwvc3Bhbj48c3BhbiBzdHlsZT17eyBtYXJnaW5MZWZ0OiAiYXV0byIsIHBhZGRpbmdSaWdodDogMjAsIGNvbG9yOiAiIzcxODA5NCIgfX0+4ouvPC9zcGFuPgogICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8ZGl2IHN0eWxlPXt7IHBvc2l0aW9uOiAiYWJzb2x1dGUiL
+CB0b3A6IDgzLCBib3R0b206IDI0LCBsZWZ0OiAwLCByaWdodDogMCwgZGlzcGxheTogImZsZXgiIH19PgogICAgICAgICAgICA8ZGl2IHN0eWxlPXt7IHdpZHRoOiA0MywgZmxleFNocmluazogMCwgYmFja2dyb3VuZDogIiMxNTFDMjYiLCBib3JkZXJSaWdodDogIjFweCBzb2xpZCAjMjkzNDQyIiwgZGlzcGxheTogImZsZXgiLCBmbGV4RGlyZWN0aW9uOiAiY29sdW1uIiwgYWxpZ25JdGVtczogImNlbnRlciIsIGdhcDogMjUsIHBhZGRpbmdUb3A6IDIzLCBjb2xvcjogIiM3RThDOUUiLCBmb250U2l6ZTogMjAgfX0+PHNwYW4gc3R5bGU9e3sgY29sb3I6ICIjRTRFQUYyIiB9fT7ilqQ8L3NwYW4+PHNwYW4+4oyVPC9zcGFuPjxzcGFuPuKRgjwvc3Bhbj48c3Bhbj7il4k8L3NwYW4+PHNwYW4+4panPC9zcGFuPjw
+vZGl2PgogICAgICAgICAgICA8ZGl2IHN0eWxlPXt7IHdpZHRoOiAxNDUsIGZsZXhTaHJpbms6IDAsIGJhY2tncm91bmQ6ICIjMTQxQjI1IiwgYm9yZGVyUmlnaHQ6ICIxcHggc29saWQgIzI5MzQ0MiIsIHBhZGRpbmc6ICIxOHB4IDEwcHgiLCBjb2xvcjogIiNBQUI1QzMiLCBmb250U2l6ZTogMTEgfX0+CiAgICAgICAgICAgICAgPGRpdiBzdHlsZT17eyBjb2xvcjogIiM3Njg0OTciLCBsZXR0ZXJTcGFjaW5nOiAxLCBtYXJnaW5Cb3R0b206IDE4IH19PkVYUExPUkVSPC9kaXY+PGRpdiBzdHlsZT17eyBjb2xvcjogIiNFMEU2RUQiLCBtYXJnaW5Cb3R0b206IDEyIH19PuKMhOOAgFdJUkFORzwvZGl2PgogICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3sgcGFkZGluZzogIjlweCA0cHgiLCBiYWNrZ3JvdW5kOiAicmdiYSgyMzAs
+MTYzLDc1LC4xMykiLCBib3JkZXJMZWZ0OiAiMnB4IHNvbGlkICNFN0EzNEIiLCBjb2xvcjogIiNFOUQ0QjYiLCB3aGl0ZVNwYWNlOiAibm93cmFwIiB9fT7il4jjgIB3aXJhbmcudHM8L2Rpdj48ZGl2IHN0eWxlPXt7IHBhZGRpbmc6ICI5cHggNHB4IiwgY29sb3I6ICIjODM5MUEyIiB9fT7il4fjgIBpbmRleC50czwvZGl2PgogICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3sgbWFyZ2luVG9wOiAzNSwgY29sb3I6ICIjNjY3NDg2IiwgbGluZUhlaWdodDogMiB9fT5PVVRMSU5FPGJyLz5USU1FTElORTwvZGl2PgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgPGRpdiBzdHlsZT17eyBmbGV4OiAxLCBtaW5XaWR0aDogMCwgYmFja2dyb3VuZDogIiMwRTE0MUMiLCBwb3NpdGlvbjogInJlbGF0aXZlIiwgb3ZlcmZsb3c
+6ICJoaWRkZW4iIH19PgogICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3sgaGVpZ2h0OiAzMiwgZGlzcGxheTogImZsZXgiLCBhbGlnbkl0ZW1zOiAiY2VudGVyIiwgcGFkZGluZ0xlZnQ6IDE3LCBjb2xvcjogIiM3NDgzOTYiLCBmb250U2l6ZTogMTAsIGJvcmRlckJvdHRvbTogIjFweCBzb2xpZCAjMjczMjQwIiB9fT5zcmPjgIDigLrjgIB3aXJhbmcudHPjgIDigLrjgIB3aXJhbmcoKTwvZGl2PgogICAgICAgICAgICAgIDxkaXYgc3R5bGU9e3sgcGFkZGluZ1RvcDogMTcgfX0+CiAgICAgICAgICAgICAgICB7Y29kZS5tYXAoKGxpbmUsIGkpID0+IDxkaXYga2V5PXtpfSBzdHlsZT17eyBoZWlnaHQ6IDM5LCBkaXNwbGF5OiAiZmxleCIsIGFsaWduSXRlbXM6ICJjZW50ZXIiLCB3aGl0ZVNwYWNlOiAicHJlIiwgYmFja2dyb3VuZDog
+aSA9PT0gbGluZUFjdGl2ZSA/ICJsaW5lYXItZ3JhZGllbnQoOTBkZWcscmdiYSgyMzEsMTYzLDc1LC4xNikscmdiYSgyMzEsMTYzLDc1LC4wMTUpKSIgOiAidHJhbnNwYXJlbnQiLCBib3JkZXJMZWZ0OiBpID09PSBsaW5lQWN0aXZlID8gIjJweCBzb2xpZCAjRTdBMzRCIiA6ICIycHggc29saWQgdHJhbnNwYXJlbnQiLCBmb250RmFtaWx5OiAiQ29uc29sYXMsIG1vbm9zcGFjZSIsIGZvbnRTaXplOiAxNCB9fT4KICAgICAgICAgICAgICAgICAgPHNwYW4gc3R5bGU9e3sgd2lkdGg6IDM2LCBmbGV4U2hyaW5rOiAwLCB0ZXh0QWxpZ246ICJyaWdodCIsIHBhZGRpbmdSaWdodDogMTIsIGNvbG9yOiBpID09PSBsaW5lQWN0aXZlID8gIiNCNUMwQ0UiIDogIiM1RTZBN0IiLCBmb250U2l6ZTogMTEgfX0+e2kgKyAxfT
+wvc3Bhbj48c3Bhbj57c3ludGF4KHZpc2libGVbaV0pfTwvc3Bhbj57aSA9PT0gbGluZUFjdGl2ZSAmJiBibGluayAmJiA8c3BhbiBzdHlsZT17eyB3aWR0aDogMiwgaGVpZ2h0OiAxOSwgbWFyZ2luTGVmdDogMSwgYmFja2dyb3VuZDogIiNGRkFFNDIiLCBib3hTaGFkb3c6ICIwIDAgOXB4ICNGRkFFNDIiIH19IC8+fQogICAgICAgICAgICAgICAgPC9kaXY+KX0KICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICB7ZiA+IDUwMCAmJiBmIDwgNzcwICYmIDxkaXYgc3R5bGU9e3sgcG9zaXRpb246ICJhYnNvbHV0ZSIsIGxlZnQ6IDE1MCwgdG9wOiAyNzUsIHdpZHRoOiAyMDUsIHBhZGRpbmc6IDEyLCBiYWNrZ3JvdW5kOiAiIzIwMkEzOCIsIGJvcmRlcjogIjFweCBzb2xpZCAjNTk2QTgwIiwgYm9yZGVyUmFkaX
+VzOiA1LCBib3hTaGFkb3c6ICIwIDEycHggMjhweCAjMDAwQyIsIGZvbnRTaXplOiAxMiB9fT48ZGl2IHN0eWxlPXt7IGNvbG9yOiAiI0U3QTM0QiIsIG1hcmdpbkJvdHRvbTogOCB9fT7il4jjgIBiZXJiaXNpa+OAgDxzcGFuIHN0eWxlPXt7IGNvbG9yOiAiIzgzOTFBMiIgfX0+bWV0aG9kPC9zcGFuPjwvZGl2PjxkaXYgc3R5bGU9e3sgY29sb3I6ICIjRDVERUU4IiwgbGluZUhlaWdodDogMS44IH19PnJhc2E6IDxzcGFuIHN0eWxlPXt7IGNvbG9yOiAiI0E4Qzk3QSIgfX0+c3RyaW5nPC9zcGFuPjxici8+ZW5kaW5nOiA8c3BhbiBzdHlsZT17eyBjb2xvcjogIiNBOEM5N0EiIH19PnN0cmluZzwvc3Bhbj48L2Rpdj48L2Rpdj59CiAgICAgICAgICAgICAgPGRpdiBzdHlsZT17eyBwb3NpdGlvbjogImFic29sdXRlIiwgcmlnaHQ6IDg
+sIHRvcDogNDIsIGJvdHRvbTogMTAsIHdpZHRoOiAxOCwgb3BhY2l0eTogLjE2LCBiYWNrZ3JvdW5kOiAicmVwZWF0aW5nLWxpbmVhci1ncmFkaWVudCh0byBib3R0b20sI0I3QzJEMSAwIDFweCx0cmFuc3BhcmVudCAxcHggNnB4KSIgfX0gLz4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIDxkaXYgc3R5bGU9e3sgcG9zaXRpb246ICJhYnNvbHV0ZSIsIGJvdHRvbTogMCwgbGVmdDogNDMsIHJpZ2h0OiAwLCBoZWlnaHQ6IDI0LCBkaXNwbGF5OiAiZmxleCIsIGFsaWduSXRlbXM6ICJjZW50ZXIiLCBwYWRkaW5nOiAiMCAxMnB4IiwgZ2FwOiAxNSwgYmFja2dyb3VuZDogIiMyMDMwNDMiLCBjb2xvcjogIiNCOUM5REEiLCBmb250U2l6ZTogOSB9fT48c3Bhbj7ijocgbW
+Fpbjwvc3Bhbj48c3Bhbj5UeXBlU2NyaXB0PC9zcGFuPjxzcGFuIHN0eWxlPXt7IG1hcmdpbkxlZnQ6ICJhdXRvIiB9fT5VVEYtOOOAgExGPC9zcGFuPjwvZGl2PgogICAgICAgICAgPGRpdiBzdHlsZT17eyBwb3NpdGlvbjogImFic29sdXRlIiwgbGVmdDogNDMsIHJpZ2h0OiAwLCBib3R0b206IDI0LCBoZWlnaHQ6IDIwNSwgcGFkZGluZzogIjE1cHggMjBweCIsIGJveFNpemluZzogImJvcmRlci1ib3giLCBiYWNrZ3JvdW5kOiAibGluZWFyLWdyYWRpZW50KDE4MGRlZywjMTExOTIzLCMwQTBGMTYpIiwgYm9yZGVyVG9wOiAiMXB4IHNvbGlkICM2NDcxODQiLCB0cmFuc2Zvcm06IGB0cmFuc2xhdGVZKCR7dGVybWluYWxZfXB4KWAsIG9wYWNpdHk6IHRlcm1pbmFsQWxwaGEsIGJveFNoYWRvdzogIjAgL
+TE1cHggMzVweCByZ2JhKDAsMCwwLC40NSkiIH19PgogICAgICAgICAgICA8ZGl2IHN0eWxlPXt7IGRpc3BsYXk6ICJmbGV4IiwgZ2FwOiAyMiwgY29sb3I6ICIjRDVERUU4IiwgZm9udFNpemU6IDExLCBib3JkZXJCb3R0b206ICIxcHggc29saWQgIzMwM0I0OSIsIHBhZGRpbmdCb3R0b206IDExLCBtYXJnaW5Cb3R0b206IDE4IH19PjxzcGFuIHN0eWxlPXt7IGNvbG9yOiAiI0U3QTM0QiIgfX0+VEVSTUlOQUw8L3NwYW4+PHNwYW4+T1VUUFVUPC9zcGFuPjxzcGFuPkRFQlVHIENPTlNPTEU8L3NwYW4+PC9kaXY+CiAgICAgICAgICAgIDxkaXYgc3R5bGU9e3sgY29sb3I6ICIjRTBFN0VGIiwgZm9udEZhbWlseTogIkNvbnNvbGFzLCBtb25vc3BhY2UiLCBmb250U2l6ZTogMTUgfX0+PHNwYW4gc3R5bGU9e3
+sgY29sb3I6ICIjRkZBRTQyIiB9fT7ina8gPC9zcGFuPntjb21tYW5kLnNsaWNlKDAsIGNvbW1hbmRMZW4pfXtjb21tYW5kTGVuIDwgY29tbWFuZC5sZW5ndGggJiYgYmxpbmsgPyAi4paMIiA6ICIifTwvZGl2PgogICAgICAgICAgICB7c2hvd0Vycm9yICYmIDxkaXYgc3R5bGU9e3sgbWFyZ2luVG9wOiAxOCwgY29sb3I6ICIjRkY4MDY2IiwgZm9udEZhbWlseTogIkNvbnNvbGFzLCBtb25vc3BhY2UiLCBmb250U2l6ZTogMTQgfX0+w5cgRXJyb3I6IFRyZXNuYSBvcmEgYmlzYSB0dXd1aC48L2Rpdj59CiAgICAgICAgICA8L2Rpdj4KICAgICAgICAgIHsvKiBwaHlzaWNhbCBnbGFzcyBnbGFyZSwgcmVmbGVjdGlvbnMgYW5kIHNsaWdodCBsZW5zIGhhemUgKi99CiAgICAgICAgICA8ZGl2IHN0eWxlPXt7IHBvc2l0aW9uOi
+AiYWJzb2x1dGUiLCBpbnNldDogMCwgcG9pbnRlckV2ZW50czogIm5vbmUiLCBiYWNrZ3JvdW5kOiAibGluZWFyLWdyYWRpZW50KDExMmRlZyx0cmFuc3BhcmVudCAxMiUscmdiYSgyNTUsMjU1LDI1NSwuMDc1KSAzMSUscmdiYSgyNTUsMjU1LDI1NSwuMDEyKSA0MiUsdHJhbnNwYXJlbnQgNTYlKSxyYWRpYWwtZ3JhZGllbnQoZWxsaXBzZSBhdCA3NiUgNDQlLHJnYmEoMjU1LDE3NCw4NiwuMTYpLHRyYW5zcGFyZW50IDIzJSksbGluZWFyLWdyYWRpZW50KDE4MGRlZyxyZ2JhKDI1NSwyNTUsMjU1LC4wMjUpLHRyYW5zcGFyZW50IDMwJSxyZ2JhKDAsMCwwLC4xMikpIiwgbWl4QmxlbmRNb2RlOiAic2NyZWVuIiB9fSAvPgogICAgICAgIDwvZGl2PgogICAgICA8L2Rpdj4KICAgIDwvZG
+l2PgogICAgPGRpdiBzdHlsZT17eyBwb3NpdGlvbjogImFic29sdXRlIiwgdG9wOiAzOCwgbGVmdDogMjIsIHJpZ2h0OiAyMiwgdGV4dEFsaWduOiAiY2VudGVyIiwgY29sb3I6ICIjRjRGNUY3IiwgZm9udFNpemU6IDIyLCBmb250V2VpZ2h0OiA3MDAsIHRleHRTaGFkb3c6ICIwIDJweCAxNXB4ICMwMDAiLCBvcGFjaXR5OiBseXJpY0FscGhhIH19PntseXJpY3NbbHlyaWNJbmRleF19PC9kaXY+CiAgICA8ZGl2IHN0eWxlPXt7IHBvc2l0aW9uOiAiYWJzb2x1dGUiLCBpbnNldDogMCwgYmFja2dyb3VuZDogIiMwMDAiLCBvcGFjaXR5OiBmYWRlLCBwb2ludGVyRXZlbnRzOiAibm9uZSIgfX0gLz4KICA8L0Fic29sdXRlRmlsbD47Cn07Cg==' | base64 -d > src/Wirang.tsx
+          echo 
+'aW1wb3J0IFJlYWN0IGZyb20gInJlYWN0IjsKaW1wb3J0IHsgQ29tcG9zaXRpb24sIHJlZ2lzdGVyUm9vdCB9IGZyb20gInJlbW90aW9uIjsKaW1wb3J0IHsgV2lyYW5nIH0gZnJvbSAiLi9XaXJhbmciOwpjb25zdCBSb290OiBSZWFjdC5GQyA9ICgpID0+IDxDb21wb3NpdGlvbiBpZD0iV2lyYW5nIiBjb21wb25lbnQ9e1dpcmFuZ30gZHVyYXRpb25JbkZyYW1lcz17MTQ0MH0gZnBzPXs2MH0gd2lkdGg9ezEwODB9IGhlaWdodD17MTkyMH0gLz47CnJlZ2lzdGVyUm9vdChSb290KTsK' | base64 -d > src/index.tsx
 
       - name: Install Chromium
-        run: npx remotion browser 
-ensure
+        run: npx remotion browser ensure
 
-      - name: Render MP4
-        run: npx remotion render src/index.tsx Wirang out/wirang-v2.mp4 --codec=h264 --crf=18
+      - name: Render vertical video
+        run: npx remotion render src/index.tsx Wirang out/wirang-v3.mp4 --codec=h264 --crf=18
 
-      - name: Upload video
+      - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wirang-video-v2
-          path: out/wirang-v2.mp4
+          name: wirang-video-v3
+          path: out/wirang-v3.mp4
+          if-no-files-found: error
