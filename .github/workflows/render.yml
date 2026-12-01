@@ -1,4 +1,3 @@
-
 name: Render Wirang Video
 
 on:
@@ -7,26 +6,23 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-
     steps:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Create Remotion project
+      - name: Create cinematic Remotion project
+        shell: bash
         run: |
+          set -e
           npm init -y
           npm install remotion @remotion/cli react react-dom
           mkdir -p src out
 
           cat > src/Wirang.tsx <<'EOF'
           import React from "react";
-          import {
-            AbsoluteFill,
-            useCurrentFrame,
-            interpolate,
-          } from "remotion";
+          import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
 
           const code = [
             "async function wirang() {",
@@ -35,12 +31,12 @@ jobs:
             "",
             "  ati.berbisik({",
             '    rasa: "tulus",',
-            '    ending: "ilang"',
+            '    ending: "ilang",',
             "  });",
             "",
             "  if (!tresna.bisaTuwuh) {",
             "    await tresna.disiram({",
-            '      wektu: "rina lan wengi"',
+            '      wektu: "rina lan wengi",',
             "    });",
             "",
             '    throw new Error("Ora kabeh tresna bisa tuwuh");',
@@ -50,7 +46,8 @@ jobs:
 
           const lyrics = [
             "Yen akhire wirang ben wirang pisan",
-            "Yen akhire lara ben lara tenan",
+            "Yen akhire lara ben lara 
+tenan",
             "Apa wong tulus wis garise ngene",
             "Slalu ngancani ilang ending e",
             "Tresnaku kaya bonsai Anting Putri",
@@ -59,152 +56,134 @@ jobs:
             "Tapi dipeksa ra isa gedhi",
           ];
 
+          const starts: number[] = [];
+          let totalChars = 0;
+          for (const line of code) {
+            starts.push(totalChars);
+            totalChars += line.length + 1;
+          }
+
+          const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+
+          function colored(text: string) {
+            const parts = text.split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b(?:async|function|const|await|if|throw|new)\b|\b(?:true|false|null)\b|\b(?:Error)\b)/g).filter(Boolean);
+            return parts.map((part, i) => {
+              let color = "#D8DEE9";
+              if (/^["']/.test(part)) color = "#A8C97A";
+              else if (/^(async|function|
+const|await|if|throw|new)$/.test(part)) color = "#C792EA";
+              else if (part === "Error") color = "#FFCB6B";
+              return <span key={i} style={{ color }}>{part}</span>;
+            });
+          }
+
           export const Wirang: React.FC = () => {
             const f = useCurrentFrame();
-            const typed = Math.max(0, Math.floor((f - 60) / 2));
-            const terminal = f >= 1200;
+            const typed = Math.floor(interpolate(f, [40, 1080], [0, totalChars], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+            const activeLine = Math.min(code.length - 1, 
+Math.max(0, starts.findIndex((s, i) => typed < s + code[i].length + 1) < 0 ? code.length - 1 : starts.findIndex((s, i) => typed < s + code[i].length + 1)));
+            const visible = code.map((line, i) => line.slice(0, clamp(typed - starts[i], 0, line.length)));
+            const lyricIndex = Math.min(7, Math.floor(f / 180));
+            const lyricFade = interpolate(f % 180, [0, 12, 160, 179], [0, 1, 1, 0], { extrapolateRight: "clamp" });
 
-            let remaining = typed;
-            const visible = code.map((line) => {
-              const part = line.slice(0, remaining);
-              remaining -= line.length + 1;
-              return part;
-            });
-
-            const zoom = interpolate(
-              f, [0, 700, 1200, 1440],
-              [1.08, 1.16, 1.1, 0.86],
-              { extrapolateRight: "clamp" }
-            );
-
-            const lyric = lyrics[
-              Math.min(7, Math.floor(f / 180))
-            ];
+            const zoom = interpolate(f, [0, 360, 850, 1160, 1440], [1.06, 1.10, 1.075, 1.04, 0.93], 
+{ extrapolateRight: "clamp" });
+            const yaw = interpolate(f, [0, 360, 820, 1160, 1440], [-6.5, -4.2, -6, -2.5, 0], { extrapolateRight: "clamp" });
+            const pitch = interpolate(f, [0, 500, 1000, 1440], [2.2, 0.8, 1.6, 0], { extrapolateRight: "clamp" });
+            const driftX = interpolate(f, [0, 720, 1440], [-12, 10, 0], { extrapolateRight: "clamp" });
+            const terminalIn = interpolate(f, [1120, 1170], [330, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            const terminalOpacity = interpolate(f, [1120, 1160], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            const command = "bun run wirang.ts";
+            const commandCount = Math.floor(interpolate(f, [1180, 1280], [0, command.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+            const showError = f > 1320;
+            const fade = interpolate(f, [1390, 1440], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            const blink = Math.floor(f / 18) % 2 === 0;
 
             return (
-              <AbsoluteFill style={{
-                background: "#0B0E14",
-                color: "#D8DEE9",
-                fontFamily: "monospace",
-                justifyContent: "center",
-                overflow: "hidden",
-              }}>
-                <AbsoluteFill style={{
-                  transform: `scale(${zoom})`,
-                  padding: 35,
-                  justifyContent: "center",
-                }}>
-                  <div style={{
-                    background: "#11151D",
-                    border: "1px solid #303846",
-                    borderRadius: 12,
-                    overflow: "hidden",
-                    boxShadow: "0 30px 90px #000",
-                  }}>
-                    <div style={{
-                      background: "#171D27",
-                      padding: 22,
-                      color: "#AAB5C5",
-                      borderBottom: "1px solid #303846",
-                    }}>
-                      ● ● ●　　wirang.ts
-                    </div>
+              <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 
+43%, #202631 0%, #0A0D12 56%, #030406 100%)", overflow: "hidden", color: "#D8DEE9", fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace" }}>
+                <AbsoluteFill style={{ background: "radial-gradient(ellipse at 8% 48%, rgba(255,174,66,.10), transparent 32%), radial-gradient(ellipse at 96% 70%, rgba(67,119,172,.10), transparent 35%)", filter: "blur(18px)" }} />
 
-                    <div style={{ padding: "28px 12px" }}>
-                      {visible.map((line, i) => (
-                        <div key={i} style={{
-                          display: "flex",
-                          minHeight: 39,
-                          alignItems: "center",
-                          background: i === visible.findIndex(
-                            (v, j) => v.length < code[j].length
-                          ) && f > 60 ? "#202936" : "transparent",
-                          fontSize: 16,
-                          whiteSpace: "pre",
-                        }}>
-                          <span style={{
-                            color: "#596575",
-                            width: 40,
-                            textAlign: "right",
-                            marginRight: 18,
-                          }}>{i + 1}</span>
-                          <span style={{ color: "#C792EA" }}>
-                            {line}
-                          </span>
-                          {i === visible.findIndex(
-                            (v, j) => v.length < code[j].length
-                          ) && f > 60 && (
-                            <span style={{ color: "#FFAE42" }}>▌</span>
+                <div style={{ position: "absolute", inset: "105px -20px 125px", perspective: "1550px" }}>
+                  <div style={{ width: 
+"100%", height: "100%", transform: `translateX(${driftX}px) rotateY(${yaw}deg) rotateX(${pitch}deg) scale(${zoom})`, transformOrigin: "50% 48%", borderRadius: 25, padding: 13, background: "linear-gradient(135deg,#353C47,#10141A 28%,#050608 75%,#2A3038)", boxShadow: "0 35px 100px rgba(0,0,0,.88), 0 0 55px rgba(255,174,66,.10)", border: "2px solid rgba(255,255,255,.12)", boxSizing: "border-box" }}>
+                    <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", borderRadius: 13, background: "#10151D", border: "1px solid #47515D", boxShadow: "inset 0 0 
+40px #000" }}>
+                      <div style={{ height: 58, display: "flex", alignItems: "center", padding: "0 22px", gap: 11, background: "#171D26", borderBottom: "1px solid #303844", fontFamily: "Arial, sans-serif", fontSize: 17, color: "#AAB4C2" }}>
+                        <span style={{ color: "#FF6259", fontSize: 22 }}>●</span><span style={{ color: "#FFC04D", fontSize: 22 }}>●</span><span style={{ color: "#35C96B", fontSize: 22 }}>●</span>
+                        <span style={{ marginLeft: 20, color: "#D5DCE5" }}>Visual Studio Code</span>
+                        <span 
+style={{ marginLeft: "auto", color: "#758294" }}>wirang-remotion</span>
+                      </div>
+
+                      <div style={{ height: 52, display: "flex", alignItems: "center", background: "#131922", borderBottom: "1px solid #303844", fontFamily: "Arial, sans-serif", fontSize: 18 }}>
+                        <div style={{ padding: "0 22px", height: "100%", display: "flex", alignItems: "center", color: "#E4E9EF", background: "#10151D", borderTop: "2px solid #FFAE42" }}>◈　wirang.ts　×</div>
+                        <div style={{ color: "#718096", paddingLeft: 20 }}
+>index.ts</div>
+                        <div style={{ marginLeft: "auto", paddingRight: 24, color: "#778496" }}>⌘　⋯</div>
+                      </div>
+
+                      <div style={{ display: "flex", height: "calc(100% - 110px)", position: "relative" }}>
+                        <div style={{ width: 64, flexShrink: 0, background: "#151B24", borderRight: "1px solid #303844", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 28, gap: 34, color: "#8290A2", fontFamily: "Arial, sans-serif", fontSize: 27 }}>
+                          <span style={{ color: 
+"#E5EBF3" }}>▤</span><span>⌕</span><span>⑂</span><span>◉</span><span>▧</span>
+                        </div>
+
+                        <div style={{ width: 205, flexShrink: 0, background: "#141A23", borderRight: "1px solid #303844", padding: "26px 16px", fontFamily: "Arial, sans-serif", fontSize: 16, color: "#A4AFBE" }}>
+                          <div style={{ fontSize: 15, letterSpacing: 1.5, color: "#7D8999", marginBottom: 25 }}>EXPLORER</div>
+                          <div style={{ color: "#DCE3EC", marginBottom: 16 }}>⌄　WIRANG-REMOTION</div>
+                          <div style={{ padding: "13px 8px", background: "rgba(255,174,66,.10)", borderLeft: "2px solid #FFAE42", color: "#E6D5BC", whiteSpace: "nowrap" }}>◈　wirang.ts</div>
+                          <div style={{ padding: "12px 8px", color: "#8390A0" }}>◇　index.ts</div>
+                          <div style={{ marginTop: 46, color: "#6F7C8D", lineHeight: 2 }}>OUTLINE<br/>TIMELINE</div>
+                        </div>
+
+                        <div style={{ flex: 1, minWidth: 0, position: "relative", background: "#10151D", overflow: "hidden" }}>
+                          <div style={{ height: 46, display: "flex", alignItems: "center", paddingLeft: 25, borderBottom: "1px solid #26313E", color: "#77879A", fontFamily: "Arial, sans-serif", fontSize: 15 }}>src　›　wirang.ts　›　wirang()</div>
+                          <div style={{ position: "absolute", right: 16, top: 65, width: 52, height: 410, opacity: .18, background: "repeating-linear-gradient(to bottom,#B6C1D1 0 2px,transparent 2px 9px)" }} />
+                          <div style={{ paddingTop: 25, paddingBottom: 25, position: "relative" }}>
+                            {code.map((line, i) 
+=> {
+                              const isActive = i === activeLine && f > 40 && f < 1110;
+                              const text = visible[i];
+                              return (
+                                <div key={i} style={{ height: 52, display: "flex", alignItems: "center", background: isActive ? "linear-gradient(90deg,rgba(255,174,66,.12),rgba(255,174,66,.025))" : "transparent", borderLeft: isActive ? "3px solid #FFAE42" : "3px solid transparent", whiteSpace: "pre", fontSize: 21, lineHeight: 1.4, position: "relative" }}>
+                                  <span style={{ width: 58, flexShrink: 0, textAlign: "right", paddingRight: 19, color: isActive ? "#B4BECA" : "#5F6B7B", fontSize: 17 }}>{i + 1}</span>
+                                  <span>{colored(text)}</span>
+                                  {isActive && blink && <span style={{ display: "inline-block", width: 2, height: 27, marginLeft: 2, background: "#FFAE42", boxShadow: "0 0 10px #FFAE42" }} />}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {f > 500 && f < 770 && (
+                            <div style={{ position: "absolute", left: 265, top: 345, width: 330, padding: "18px 20px", borderRadius: 7, background: "#202A38", border: "1px solid #596A80", boxShadow: "0 15px 40px #000B", fontFamily: "Arial, sans-serif", fontSize: 17 }}>
+                              <div style={{ color: "#FFAE42", marginBottom: 12 }}>◈　berbisik　<span style={{ color: "#8795A8" }}>method</span></div>
+                              <div style={{ color: "#D4DCE6", lineHeight: 1.8 }}>rasa: <span style={{ color: "#A8C97A" }}>string</span><br/>ending: <span style={{ color: "#A8C97A" }}
+>string</span></div>
+                            </div>
                           )}
                         </div>
-                      ))}
-                    </div>
-
-                    {f > 420 && f < 760 && (
-                      <div style={{
-                        margin: "0 55px 25px",
-                        padding: 18,
-                        background: "#252D3A",
-                        border: "1px solid #596575",
-                        borderRadius: 7,
-                        color: "#FFAE42",
-                      }}>
-                        ◈ berbisik
-                        <div style={{ color: "#D8DEE9", marginTop: 8 }}>
-                          rasa: string
-                        </div>
-                        <div style={{ color: "#D8DEE9" }}>
-                          ending: string
-                        </div>
                       </div>
-                    )}
 
-                    <div style={{
-                      padding: 22,
-                      background: "#0D1118",
-                      borderTop: "1px solid #303846",
-                      minHeight: 120,
-                    }}>
-                      <div style={{ color: "#8793A5", marginBottom: 15 }}>
-                        TERMINAL — bash
+                      <div style={{ position: "absolute", left: 64, right: 0, bottom: 0, height: 28, display: "flex", alignItems: "center", padding: "0 16px", background: "#202B38", color: "#B8C7D8", fontFamily: "Arial, sans-serif", fontSize: 13, gap: 20 }}>
+                        <span>⎇ main</span><span>TypeScript</span><span style={{ marginLeft: "auto" }}>UTF-8　LF　60 FPS</span>
                       </div>
-                      <span style={{ color: "#FFAE42" }}>❯ </span>
-                      <span>bun run wirang.ts</span>
-                      {terminal && (
-                        <div style={{
-                          color: "#FF775E",
-                          marginTop: 18,
-                          fontSize: 16,
-                        }}>
-                          × Error: Tresna ora bisa tuwuh.
-                        </div>
-                      )}
+
+                      <div style={{ position: "absolute", left: 64, right: 0, bottom: 28, height: 275, padding: "22px 30px", boxSizing: "border-box", background: "linear-gradient(180deg,#111821,#0B1017)", borderTop: "1px solid #647184", transform: `translateY(${terminalIn}px)`, opacity: terminalOpacity, boxShadow: "0 -18px 40px rgba(0,0,0,.4)" }}>
+                        <div style={{ display: "flex", gap: 30, fontFamily: "Arial, sans-serif", color: "#DCE4ED", fontSize: 16, borderBottom: "1px solid #303A48", paddingBottom: 15, marginBottom: 24 }}><span 
+style={{ color: "#FFAE42", borderBottom: "2px solid #FFAE42", paddingBottom: 14 }}>TERMINAL</span><span>OUTPUT</span><span>DEBUG CONSOLE</span></div>
+                        <div style={{ fontSize: 22, color: "#D9E0E9" }}><span style={{ color: "#FFAE42" }}>❯ </span>{command.slice(0, commandCount)}{commandCount < command.length && blink ? "▌" : ""}</div>
+                        {showError && <div style={{ marginTop: 25, fontSize: 22, color: "#FF8066", textShadow: "0 0 15px rgba(255,90,60,.25)" }}>× Error: Tresna ora bisa tuwuh.</div>}
+                      </div>
+
+                      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(112deg,transparent 15%,rgba(255,255,255,.055) 36%,transparent 48%),linear-gradient(170deg,rgba(255,255,255,.025),transparent 32%,rgba(255,174,66,.025))", mixBlendMode: "screen" }} />
                     </div>
                   </div>
-                </AbsoluteFill>
+                </div>
 
-                {!terminal && (
-                  <div style={{
-                    position: "absolute",
-                    bottom: 145,
-                    width: "100%",
-                    textAlign: "center",
-                    fontSize: 22,
-                    fontWeight: "bold",
-                    color: "#F1F3F7",
-                    textShadow: "0 3px 12px black",
-                  }}>
-                    {lyric}
-                  </div>
-                )}
-
-                <AbsoluteFill style={{
-                  background: "#000",
-                  opacity: interpolate(
-                    f, [1380, 1440], [0, 1],
-                    { extrapolateRight: "clamp" }
-                  ),
-                }}/>
+                <div style={{ position: "absolute", top: 43, left: 25, right: 25, textAlign: "center", fontFamily: 
+"Arial, sans-serif", fontSize: 25, fontWeight: 600, color: "#F3F5F8", letterSpacing: .2, textShadow: "0 3px 18px #000", opacity: lyricFade }}>{lyrics[lyricIndex]}</div>
+                <div style={{ position: "absolute", inset: 0, background: "#000", opacity: fade, pointerEvents: "none" }} />
               </AbsoluteFill>
             );
           };
@@ -215,7 +194,7 @@ jobs:
           import { registerRoot, Composition } from "remotion";
           import { Wirang } from "./Wirang";
 
-          const Root = () => (
+          const Root: React.FC = () => (
             <Composition
               id="Wirang"
               component={Wirang}
@@ -229,14 +208,15 @@ jobs:
           registerRoot(Root);
           EOF
 
-      - name: Install browser
-        run: npx remotion browser ensure
+      - name: Install Chromium
+        run: npx remotion browser 
+ensure
 
       - name: Render MP4
-        run: npx remotion render src/index.tsx Wirang out/wirang.mp4 --codec=h264
+        run: npx remotion render src/index.tsx Wirang out/wirang-v2.mp4 --codec=h264 --crf=18
 
       - name: Upload video
         uses: actions/upload-artifact@v4
         with:
-          name: wirang-video
-          path: out/wirang.mp4
+          name: wirang-video-v2
+          path: out/wirang-v2.mp4
